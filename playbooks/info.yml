@@ -1,0 +1,8 @@
+---
+- name: Show Server Information
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Show Info
+      debug:
+        var: ansible_facts

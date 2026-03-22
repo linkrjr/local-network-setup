@@ -1,0 +1,78 @@
+---
+- name: Install Docker on Ubuntu using officel Docker repo
+  hosts: all
+  gather_facts: true
+  become: true
+  vars:
+    docker_apt_release_channel: stable
+    docker_apt_arch: "{{ ansible_architecture }}"
+    docker_apt_repository: "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) {{ docker_apt_release_channel }} | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null"
+    docker_apt_gpg_key: https://download.docker.com/linux/ubuntu/gpg
+  
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+
+    - name: Ensure dependencies are installed
+      ansible.builtin.package:
+        name:
+          - gnupg
+          - ca-certificates
+          - curl
+          - bc
+          - apt-transport-https
+          - lsb-release
+          - git
+        state: present
+    
+    - name: Create Docker GPG key directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Download Docker's official GPG key
+      ansible.builtin.get_url:
+        url: "{{ docker_apt_gpg_key }}"
+        dest: /etc/apt/keyrings/docker.gpg
+        mode: '0644'
+
+    - name: Add Docker repository to apt sources
+      shell: |
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) {{ docker_apt_release_channel }}" | \
+        sudo tee /etc/apt/sources.list.d/docker.list > /dev/null            
+      # ansible.builtin.apt_repository:
+      #   repo: "{{ docker_apt_repository }}"
+      #   state: present
+      #   filename: docker.list
+
+    - name: Update apt cache after adding Docker repo
+      ansible.builtin.apt:
+        update_cache: yes
+
+    - name: Install Docker and Docker Compose
+      ansible.builtin.package:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose
+        state: present
+
+    # - name: Ensure Docker service is enabled and started
+    #   ansible.builtin.service:
+    #     name: docker
+    #     state: started
+    #     enabled: yes
+
+    - name: Add current user to docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: yes
+    
+    - name: Restart Docker service to apply group changes
+      ansible.builtin.service:
+        name: docker
+        state: restarted

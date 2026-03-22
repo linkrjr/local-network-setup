@@ -1,0 +1,6 @@
+---
+- name: Base site playbook
+  hosts: all
+  become: false
+  roles:
+    - common

@@ -1,0 +1,20 @@
+---
+- name: Install Docker on Ubuntu using officel Docker repo
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Ensure project directory exists
+      file:
+        path: /opt/nginx
+        state: directory
+
+    - name: copy compose file
+      copy:
+        src: docker-compose.nginx.yml
+        dest: /opt/nginx/docker-compose.nginx.yml
+
+    - name: Nginx
+      include_role: 
+        name: compose
+        tasks_from: "nginx_start.yml"

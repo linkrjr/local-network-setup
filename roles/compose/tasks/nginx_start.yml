@@ -1,0 +1,8 @@
+---  
+- name: Deploy Nginx
+  community.docker.docker_compose_v2:
+    project_src: /opt/nginx
+    files:
+      - docker-compose.nginx.yml
+    state: present
+  tags: create    

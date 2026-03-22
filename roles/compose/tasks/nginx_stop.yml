@@ -1,0 +1,7 @@
+---
+- name: Stop and remove service
+  community.docker.docker_compose_v2:
+    project_src: .
+    state: absent
+    name: nginx
+  tags: destroy
